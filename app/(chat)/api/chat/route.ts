@@ -56,6 +56,23 @@ function isModelStreamActivity(chunk: { type: string }) {
   );
 }
 
+function getErrorLogDetails(error: unknown) {
+  const redactApiKey = (value: string) => {
+    const apiKey = process.env.NVIDIA_API_KEY;
+    return apiKey ? value.replaceAll(apiKey, "[REDACTED]") : value;
+  };
+
+  if (error instanceof Error) {
+    return {
+      message: redactApiKey(error.message),
+      name: error.name,
+      stack: error.stack ? redactApiKey(error.stack) : undefined,
+    };
+  }
+
+  return { message: redactApiKey(String(error)) };
+}
+
 function getStreamContext() {
   try {
     return createResumableStreamContext({ waitUntil: after });
@@ -67,6 +84,7 @@ function getStreamContext() {
 export { getStreamContext };
 
 export async function POST(request: Request) {
+  const vercelId = request.headers.get("x-vercel-id");
   let requestBody: PostRequestBody;
 
   try {
@@ -277,7 +295,12 @@ export async function POST(request: Request) {
           onEnd() {
             stopWaitingStatus();
           },
-          onError() {
+          onError({ error }) {
+            console.error("AI provider stream error:", {
+              error: getErrorLogDetails(error),
+              modelId: chatModel,
+              vercelId,
+            });
             stopWaitingStatus();
           },
           stopWhen: isStepCount(5),
@@ -366,7 +389,14 @@ export async function POST(request: Request) {
           });
         }
       },
-      onError: () => "Oops, an error occurred!",
+      onError: (error) => {
+        console.error("Chat UI stream error:", {
+          error: getErrorLogDetails(error),
+          modelId: chatModel,
+          vercelId,
+        });
+        return "Oops, an error occurred!";
+      },
       originalMessages: isToolApprovalFlow ? uiMessages : undefined,
     });
 
@@ -392,8 +422,6 @@ export async function POST(request: Request) {
       stream,
     });
   } catch (error) {
-    const vercelId = request.headers.get("x-vercel-id");
-
     if (error instanceof ChatbotError) {
       return error.toResponse();
     }
