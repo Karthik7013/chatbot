@@ -1,6 +1,13 @@
-import { customProvider, gateway } from "ai";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { customProvider } from "ai";
 import { isTestEnvironment } from "../constants";
-import { titleModel } from "./models";
+import { DEFAULT_CHAT_MODEL } from "./models";
+
+const nvidia = createOpenAICompatible({
+  apiKey: process.env.NVIDIA_API_KEY,
+  baseURL: process.env.NVIDIA_BASE_URL ?? "https://integrate.api.nvidia.com/v1",
+  name: "nvidia",
+});
 
 export const myProvider = isTestEnvironment
   ? (() => {
@@ -22,12 +29,12 @@ export function getLanguageModel(modelId: string) {
     return myProvider.languageModel(modelId);
   }
 
-  return gateway.languageModel(modelId);
+  return nvidia.chatModel(modelId);
 }
 
 export function getTitleModel() {
   if (isTestEnvironment && myProvider) {
     return myProvider.languageModel("title-model");
   }
-  return gateway.languageModel(titleModel.id);
+  return nvidia.chatModel(DEFAULT_CHAT_MODEL);
 }
