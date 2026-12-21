@@ -17,27 +17,30 @@ function PureChatHeader({
 }) {
   const { state, toggleSidebar, isMobile } = useSidebar();
 
-  if (state === "collapsed" && !isMobile) {
-    return null;
-  }
-
   return (
-    <header className="sticky top-0 flex h-14 items-center gap-2 bg-background px-3">
-      <Button
-        className="md:hidden"
-        onClick={toggleSidebar}
-        size="icon-sm"
-        variant="ghost"
-      >
-        <PanelLeftIcon className="size-4" />
-      </Button>
-
-      {!isReadonly && (
-        <VisibilitySelector
-          chatId={chatId}
-          selectedVisibilityType={selectedVisibilityType}
-        />
+    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 bg-background px-3 md:px-5">
+      {(isMobile || state === "collapsed") && (
+        <Button
+          aria-label="Toggle sidebar"
+          className="text-muted-foreground"
+          onClick={toggleSidebar}
+          size="icon-sm"
+          variant="ghost"
+        >
+          <PanelLeftIcon className="size-4" />
+        </Button>
       )}
+
+      <span className="text-sm font-semibold tracking-tight">Chatbot</span>
+
+      <div className="ml-auto">
+        {!isReadonly && (
+          <VisibilitySelector
+            chatId={chatId}
+            selectedVisibilityType={selectedVisibilityType}
+          />
+        )}
+      </div>
     </header>
   );
 }

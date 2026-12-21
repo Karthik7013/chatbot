@@ -121,7 +121,7 @@ export function ChatShell() {
               votes={votes}
             />
 
-            <div className="sticky bottom-0 z-1 mx-auto flex w-full max-w-4xl gap-2 bg-background px-3 pb-3 md:px-6 md:pb-5">
+            <div className="sticky bottom-0 z-1 mx-auto flex w-full max-w-3xl gap-2 bg-background px-4 pb-4 md:px-6 md:pb-6">
               {!isReadonly && (
                 <MultimodalInput
                   attachments={attachments}
