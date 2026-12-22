@@ -1,9 +1,11 @@
 "use client";
 
 import { PanelLeftIcon } from "lucide-react";
-import { memo } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
+import { PlusIcon } from "./icons";
 
 function PureChatHeader({
   chatId: _chatId,
@@ -12,7 +14,15 @@ function PureChatHeader({
   chatId: string;
   isReadonly: boolean;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const { state, toggleSidebar, isMobile } = useSidebar();
+
+  const isExistingChat = pathname.startsWith("/chat/");
+
+  const handleNewChat = useCallback(() => {
+    router.push("/");
+  }, [router]);
 
   return (
     <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 bg-background px-3 md:px-5">
@@ -29,6 +39,19 @@ function PureChatHeader({
       )}
 
       <span className="text-sm font-semibold tracking-tight">Chatbot</span>
+
+      {isExistingChat && (
+        <Button
+          aria-label="New chat"
+          data-testid="header-new-chat"
+          onClick={handleNewChat}
+          size="icon-sm"
+          variant="ghost"
+        >
+          <PlusIcon size={4} />
+          <span className="sr-only">New chat</span>
+        </Button>
+      )}
     </header>
   );
 }
