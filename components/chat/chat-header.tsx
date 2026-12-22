@@ -5,13 +5,18 @@ import { usePathname, useRouter } from "next/navigation";
 import { memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
+import { ModelSelectorCompact } from "./multimodal-input";
 
 function PureChatHeader({
   chatId: _chatId,
   isReadonly: _isReadonly,
+  selectedModelId,
+  onModelChange,
 }: {
   chatId: string;
   isReadonly: boolean;
+  selectedModelId: string;
+  onModelChange?: (modelId: string) => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -37,7 +42,10 @@ function PureChatHeader({
         </Button>
       )}
 
-      <span className="text-sm font-semibold tracking-tight">Chatbot</span>
+      <ModelSelectorCompact
+        onModelChange={onModelChange}
+        selectedModelId={selectedModelId}
+      />
 
       {isExistingChat && (
         <Button
@@ -60,5 +68,6 @@ export const ChatHeader = memo(
   PureChatHeader,
   (prevProps, nextProps) =>
     prevProps.chatId === nextProps.chatId &&
-    prevProps.isReadonly === nextProps.isReadonly
+    prevProps.isReadonly === nextProps.isReadonly &&
+    prevProps.selectedModelId === nextProps.selectedModelId
 );
