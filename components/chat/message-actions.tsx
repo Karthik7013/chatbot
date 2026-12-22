@@ -1,4 +1,6 @@
+import type { UseChatHelpers } from "@ai-sdk/react";
 import equal from "fast-deep-equal";
+import { RefreshCw } from "lucide-react";
 import { memo, useCallback } from "react";
 import { toast } from "sonner";
 import { useSWRConfig } from "swr";
@@ -17,12 +19,14 @@ export function PureMessageActions({
   vote,
   isLoading,
   onEdit,
+  regenerate,
 }: {
   chatId: string;
   message: ChatMessage;
   vote: Vote | undefined;
   isLoading: boolean;
   onEdit?: () => void;
+  regenerate?: UseChatHelpers<ChatMessage>["regenerate"];
 }) {
   const { mutate } = useSWRConfig();
   const [_, copyToClipboard] = useCopyToClipboard();
@@ -42,6 +46,10 @@ export function PureMessageActions({
     await copyToClipboard(textFromParts);
     toast.success("Copied to clipboard!");
   }, [copyToClipboard, textFromParts]);
+
+  const handleRegenerate = useCallback(() => {
+    regenerate?.();
+  }, [regenerate]);
 
   const handleUpvote = useCallback(() => {
     const upvote = fetch(
@@ -165,6 +173,17 @@ export function PureMessageActions({
 
   return (
     <Actions className="-ml-0.5 opacity-0 transition-opacity duration-150 group-hover/message:opacity-100 group-focus-within/message:opacity-100">
+      {regenerate && !isLoading ? (
+        <Action
+          className="text-muted-foreground/50 hover:text-foreground"
+          data-testid="message-regenerate"
+          onClick={handleRegenerate}
+          tooltip="Regenerate"
+        >
+          <RefreshCw className="size-4" />
+        </Action>
+      ) : null}
+
       <Action
         className="text-muted-foreground/50 hover:text-foreground"
         onClick={handleCopy}

@@ -16,6 +16,7 @@ import {
 import { useDataStream } from "./data-stream-provider";
 import { DocumentToolResult } from "./document";
 import { DocumentPreview } from "./document-preview";
+import { BotIcon, UserIcon } from "./icons";
 import { MessageActions } from "./message-actions";
 import { MessageReasoning } from "./message-reasoning";
 import { PreviewAttachment } from "./preview-attachment";
@@ -87,7 +88,7 @@ const PurePreviewMessage = ({
   vote,
   isLoading,
   setMessages: _setMessages,
-  regenerate: _regenerate,
+  regenerate,
   isReadonly,
   requiresScrollPadding: _requiresScrollPadding,
   onEdit,
@@ -109,7 +110,6 @@ const PurePreviewMessage = ({
 
   useDataStream();
 
-  const isUser = message.role === "user";
   const isAssistant = message.role === "assistant";
 
   const hasAnyContent = message.parts?.some(
@@ -347,6 +347,7 @@ const PurePreviewMessage = ({
       key={`action-${message.id}`}
       message={message}
       onEdit={onEdit ? () => onEdit(message) : undefined}
+      regenerate={regenerate}
       vote={vote}
     />
   );
@@ -370,17 +371,21 @@ const PurePreviewMessage = ({
       data-role={message.role}
       data-testid={`message-${message.role}`}
     >
-      <div
-        className={cn(
-          isUser ? "flex flex-col items-end gap-2" : "flex items-start"
-        )}
-      >
-        {isAssistant ? (
-          <div className="flex min-w-0 flex-1 flex-col gap-3">{content}</div>
-        ) : (
-          content
-        )}
-      </div>
+      {isAssistant ? (
+        <div className="flex items-start gap-2">
+          <span className="size-5 shrink-0 text-muted-foreground/60">
+            <BotIcon />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">{content}</div>
+        </div>
+      ) : (
+        <div className="flex items-end gap-2 justify-end">
+          <div className="flex min-w-0 flex-col gap-2">{content}</div>
+          <span className="size-5 shrink-0 text-muted-foreground/60">
+            <UserIcon />
+          </span>
+        </div>
+      )}
     </div>
   );
 };
