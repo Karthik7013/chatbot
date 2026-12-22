@@ -82,10 +82,10 @@ export function AppSidebar({ user }: { user: User | undefined }) {
     <>
       <Sidebar collapsible="icon">
         <SidebarHeader className="flex flex-row items-center justify-between h-14 px-4">
-          <span className="truncate text-lg font-semibold tracking-tight text-foreground">
+          <span className="truncate text-lg font-semibold tracking-tight text-foreground group-data-[collapsible=icon]:hidden">
             Chatbot
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 group-data-[collapsible=icon]:hidden">
             <Button
               aria-label="Search chats"
               className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
