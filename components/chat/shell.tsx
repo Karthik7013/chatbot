@@ -99,7 +99,12 @@ export function ChatShell() {
             isArtifactVisible ? "w-[40%]" : "w-full"
           )}
         >
-          <ChatHeader chatId={chatId} isReadonly={isReadonly} />
+          <ChatHeader
+            chatId={chatId}
+            isReadonly={isReadonly}
+            onModelChange={setCurrentModelId}
+            selectedModelId={currentModelId}
+          />
 
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
             <Messages
@@ -127,7 +132,6 @@ export function ChatShell() {
                   isLoading={isLoading}
                   messages={messages}
                   onCancelEdit={handleCancelEdit}
-                  onModelChange={setCurrentModelId}
                   selectedModelId={currentModelId}
                   selectedVisibilityType={visibilityType}
                   sendMessage={
