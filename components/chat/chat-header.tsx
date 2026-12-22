@@ -1,11 +1,10 @@
 "use client";
 
-import { PanelLeftIcon } from "lucide-react";
+import { MessageCirclePlus, PanelLeftIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
-import { PlusIcon } from "./icons";
 
 function PureChatHeader({
   chatId: _chatId,
@@ -48,7 +47,7 @@ function PureChatHeader({
           size="icon-sm"
           variant="ghost"
         >
-          <PlusIcon size={4} />
+          <MessageCirclePlus size={4} />
           <span className="sr-only">New chat</span>
         </Button>
       )}
