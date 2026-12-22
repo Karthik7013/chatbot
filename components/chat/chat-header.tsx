@@ -42,6 +42,7 @@ function PureChatHeader({
       {isExistingChat && (
         <Button
           aria-label="New chat"
+          className="ml-auto text-muted-foreground"
           data-testid="header-new-chat"
           onClick={handleNewChat}
           size="icon-sm"
