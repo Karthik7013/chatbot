@@ -16,7 +16,7 @@ import {
 import { useDataStream } from "./data-stream-provider";
 import { DocumentToolResult } from "./document";
 import { DocumentPreview } from "./document-preview";
-import { BotIcon, UserIcon } from "./icons";
+import { BotIcon } from "./icons";
 import { MessageActions } from "./message-actions";
 import { MessageReasoning } from "./message-reasoning";
 import { PreviewAttachment } from "./preview-attachment";
@@ -381,9 +381,6 @@ const PurePreviewMessage = ({
       ) : (
         <div className="flex items-end gap-2 justify-end">
           <div className="flex min-w-0 flex-col gap-2">{content}</div>
-          <span className="size-5 shrink-0 text-muted-foreground/60">
-            <UserIcon />
-          </span>
         </div>
       )}
     </div>
