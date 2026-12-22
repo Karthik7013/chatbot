@@ -1,12 +1,11 @@
 "use client";
 
 import {
-  MessageSquareIcon,
   PanelLeftIcon,
   PenSquareIcon,
+  SearchIcon,
   TrashIcon,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { User } from "next-auth";
 import { useCallback, useState } from "react";
@@ -18,6 +17,7 @@ import {
   SidebarHistory,
 } from "@/components/chat/sidebar-history";
 import { SidebarUserNav } from "@/components/chat/sidebar-user-nav";
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -29,7 +29,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-  SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
@@ -42,21 +41,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../ui/alert-dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
-
 export function AppSidebar({ user }: { user: User | undefined }) {
   const router = useRouter();
   const { setOpenMobile, toggleSidebar } = useSidebar();
   const { mutate } = useSWRConfig();
   const [showDeleteAllDialog, setShowDeleteAllDialog] = useState(false);
 
-  const closeMobile = useCallback(() => {
-    setOpenMobile(false);
-  }, [setOpenMobile]);
-
   const handleToggleSidebar = useCallback(() => {
     toggleSidebar();
   }, [toggleSidebar]);
+
+  const handleSearch = useCallback(() => {
+    // Placeholder: chat history search/filter not yet wired up.
+  }, []);
 
   const handleNewChat = useCallback(() => {
     setOpenMobile(false);
@@ -84,42 +81,30 @@ export function AppSidebar({ user }: { user: User | undefined }) {
   return (
     <>
       <Sidebar collapsible="icon">
-        <SidebarHeader className="px-3 pb-2 pt-3">
-          <SidebarMenu>
-            <SidebarMenuItem className="flex flex-row items-center gap-1">
-              <div className="group/logo relative flex min-w-0 flex-1 items-center">
-                <SidebarMenuButton
-                  asChild
-                  className="h-9 w-full justify-start gap-2.5 rounded-lg px-2 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:!px-0 group-data-[collapsible=icon]:group-hover/logo:opacity-0"
-                  tooltip="Chatbot"
-                >
-                  <Link href="/" onClick={closeMobile}>
-                    <MessageSquareIcon className="size-4 shrink-0 text-sidebar-foreground/70" />
-                    <span className="truncate text-sm font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
-                      Chatbot
-                    </span>
-                  </Link>
-                </SidebarMenuButton>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <SidebarMenuButton
-                      aria-label="Open sidebar"
-                      className="pointer-events-none absolute inset-0 size-8 opacity-0 group-data-[collapsible=icon]:pointer-events-auto group-data-[collapsible=icon]:group-hover/logo:opacity-100"
-                      onClick={handleToggleSidebar}
-                    >
-                      <PanelLeftIcon className="size-4" />
-                    </SidebarMenuButton>
-                  </TooltipTrigger>
-                  <TooltipContent className="hidden md:block" side="right">
-                    Open sidebar
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <div className="group-data-[collapsible=icon]:hidden">
-                <SidebarTrigger className="text-sidebar-foreground/60 transition-colors duration-150 hover:text-sidebar-foreground" />
-              </div>
-            </SidebarMenuItem>
-          </SidebarMenu>
+        <SidebarHeader className="flex flex-row items-center justify-between h-14 px-4">
+          <span className="truncate text-lg font-semibold tracking-tight text-foreground">
+            Chatbot
+          </span>
+          <div className="flex items-center gap-1">
+            <Button
+              aria-label="Search chats"
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+              onClick={handleSearch}
+              variant="ghost"
+            >
+              <SearchIcon size={20} strokeWidth={2} />
+              <span className="sr-only">Search</span>
+            </Button>
+            <Button
+              aria-label="Toggle sidebar"
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+              onClick={handleToggleSidebar}
+              variant="ghost"
+            >
+              <PanelLeftIcon size={20} strokeWidth={2} />
+              <span className="sr-only">Toggle sidebar</span>
+            </Button>
+          </div>
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup className="px-3 pt-1">
