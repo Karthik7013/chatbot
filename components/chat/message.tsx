@@ -16,7 +16,6 @@ import {
 import { useDataStream } from "./data-stream-provider";
 import { DocumentToolResult } from "./document";
 import { DocumentPreview } from "./document-preview";
-import { BotIcon } from "./icons";
 import { MessageActions } from "./message-actions";
 import { MessageReasoning } from "./message-reasoning";
 import { PreviewAttachment } from "./preview-attachment";
@@ -176,7 +175,7 @@ const PurePreviewMessage = ({
       return (
         <MessageContent
           className={cn("text-[15px] leading-[1.7]", {
-            "w-fit max-w-[min(85%,56ch)] overflow-hidden break-words rounded-3xl bg-secondary px-5 py-3":
+            "w-fit max-w-[min(85%,56ch)] overflow-hidden break-words":
               message.role === "user",
           })}
           data-testid="message-content"
@@ -372,16 +371,9 @@ const PurePreviewMessage = ({
       data-testid={`message-${message.role}`}
     >
       {isAssistant ? (
-        <div className="flex items-start gap-2">
-          <span className="size-5 shrink-0 text-muted-foreground/60">
-            <BotIcon />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-2">{content}</div>
-        </div>
+        <div className="flex min-w-0 flex-col gap-2">{content}</div>
       ) : (
-        <div className="flex items-end gap-2 justify-end">
-          <div className="flex min-w-0 flex-col gap-2">{content}</div>
-        </div>
+        <div className="flex min-w-0 flex-col items-end gap-2">{content}</div>
       )}
     </div>
   );
