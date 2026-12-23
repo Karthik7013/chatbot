@@ -30,19 +30,12 @@ function emailToHue(email: string): number {
   return Math.abs(hash) % 360;
 }
 
-export function SidebarUserNav({ user }: { user?: User }) {
+export function SidebarUserNav({ user }: { user: User }) {
   const router = useRouter();
   const { data, status } = useSession();
   const { setTheme, resolvedTheme } = useTheme();
 
-  const isAuthenticated = status === "authenticated";
-  const sessionUser = data?.user;
-  const profileUser = user ?? sessionUser;
-  const email = profileUser?.email ?? "";
-  const isGuest = isAuthenticated && guestRegex.test(email);
-  const shouldShowLogin = !isAuthenticated || isGuest;
-  const label = shouldShowLogin ? "Guest" : email;
-
+  const isGuest = guestRegex.test(data?.user?.email ?? "");
   const handleThemeSelect = useCallback(() => {
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
   }, [resolvedTheme, setTheme]);
@@ -57,14 +50,14 @@ export function SidebarUserNav({ user }: { user?: User }) {
       return;
     }
 
-    if (shouldShowLogin) {
+    if (isGuest) {
       router.push("/login");
     } else {
       signOut({
         redirectTo: "/",
       });
     }
-  }, [shouldShowLogin, router, status]);
+  }, [isGuest, router, status]);
 
   return (
     <SidebarMenu>
@@ -91,11 +84,11 @@ export function SidebarUserNav({ user }: { user?: User }) {
                 <div
                   className="size-5 shrink-0 rounded-full ring-1 ring-sidebar-border/50"
                   style={{
-                    background: `linear-gradient(135deg, oklch(0.35 0.08 ${emailToHue(email)}), oklch(0.25 0.05 ${emailToHue(email) + 40}))`,
+                    background: `linear-gradient(135deg, oklch(0.35 0.08 ${emailToHue(user.email ?? "")}), oklch(0.25 0.05 ${emailToHue(user.email ?? "") + 40}))`,
                   }}
                 />
                 <span className="truncate text-[13px]" data-testid="user-email">
-                  {label}
+                  {isGuest ? "Guest" : user?.email}
                 </span>
                 <ChevronUp className="ml-auto size-3.5 text-sidebar-foreground/50" />
               </SidebarMenuButton>
@@ -120,7 +113,7 @@ export function SidebarUserNav({ user }: { user?: User }) {
                 onClick={handleAuthClick}
                 type="button"
               >
-                {shouldShowLogin ? "Login to your account" : "Sign out"}
+                {isGuest ? "Login to your account" : "Sign out"}
               </button>
             </DropdownMenuItem>
           </DropdownMenuContent>
