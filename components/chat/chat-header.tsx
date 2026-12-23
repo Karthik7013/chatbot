@@ -6,6 +6,7 @@ import { memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 import { ModelSelectorCompact } from "./multimodal-input";
+import { SidebarUserNav } from "./sidebar-user-nav";
 
 function PureChatHeader({
   chatId: _chatId,
@@ -47,19 +48,22 @@ function PureChatHeader({
         selectedModelId={selectedModelId}
       />
 
-      {isExistingChat && (
-        <Button
-          aria-label="New chat"
-          className="ml-auto text-muted-foreground"
-          data-testid="header-new-chat"
-          onClick={handleNewChat}
-          size="icon-sm"
-          variant="ghost"
-        >
-          <MessageCirclePlus size={4} />
-          <span className="sr-only">New chat</span>
-        </Button>
-      )}
+      <div className="ml-auto flex items-center gap-2">
+        {isExistingChat && (
+          <Button
+            aria-label="New chat"
+            className="text-muted-foreground"
+            data-testid="header-new-chat"
+            onClick={handleNewChat}
+            size="icon-sm"
+            variant="ghost"
+          >
+            <MessageCirclePlus size={4} />
+            <span className="sr-only">New chat</span>
+          </Button>
+        )}
+        <SidebarUserNav />
+      </div>
     </header>
   );
 }
