@@ -16,10 +16,12 @@ import {
   getChatHistoryPaginationKey,
   SidebarHistory,
 } from "@/components/chat/sidebar-history";
+import { SidebarUserNav } from "@/components/chat/sidebar-user-nav";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
@@ -135,6 +137,9 @@ export function AppSidebar({ user }: { user: User | undefined }) {
           </SidebarGroup>
           <SidebarHistory user={user} />
         </SidebarContent>
+        <SidebarFooter className="border-t border-sidebar-border px-3 pb-3 pt-2">
+          {user ? <SidebarUserNav user={user} /> : null}
+        </SidebarFooter>
         <SidebarRail />
       </Sidebar>
 
