@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronUp } from "lucide-react";
+import { ChevronUp, SettingsIcon } from "lucide-react";
+import Link from "next/link";
 import type { User } from "next-auth";
 import { signOut, useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
@@ -97,6 +98,12 @@ export function SidebarUserNav({ user }: { user: User }) {
               onSelect={handleThemeSelect}
             >
               {`Toggle ${resolvedTheme === "light" ? "dark" : "light"} mode`}
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild data-testid="user-nav-item-settings">
+              <Link className="cursor-pointer text-[13px]" href="/settings">
+                <SettingsIcon className="mr-2 size-4" />
+                Settings
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild data-testid="user-nav-item-auth">
