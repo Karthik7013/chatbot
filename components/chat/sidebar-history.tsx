@@ -166,17 +166,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
   }, [hasReachedEnd, isValidating, setSize]);
 
   if (!user || user.type === "guest") {
-    return (
-      <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-        <SidebarGroupContent>
-          <div className="flex w-full flex-row items-center justify-center gap-2 px-2 text-[13px] text-sidebar-foreground/60">
-            {user
-              ? "Your current chat is temporary. Sign in to save it."
-              : "Sign in to save and revisit previous chats."}
-          </div>
-        </SidebarGroupContent>
-      </SidebarGroup>
-    );
+    return null;
   }
 
   if (isLoading) {
