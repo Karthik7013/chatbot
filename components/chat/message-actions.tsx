@@ -175,7 +175,7 @@ export function PureMessageActions({
     <Actions className="-ml-0.5 opacity-0 transition-opacity duration-150 group-hover/message:opacity-100 group-focus-within/message:opacity-100">
       {regenerate && !isLoading ? (
         <Action
-          className="text-muted-foreground/50 hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground"
           data-testid="message-regenerate"
           onClick={handleRegenerate}
           tooltip="Regenerate"
@@ -185,7 +185,7 @@ export function PureMessageActions({
       ) : null}
 
       <Action
-        className="text-muted-foreground/50 hover:text-foreground"
+        className="text-muted-foreground hover:text-foreground"
         onClick={handleCopy}
         tooltip="Copy"
       >
@@ -193,7 +193,7 @@ export function PureMessageActions({
       </Action>
 
       <Action
-        className="text-muted-foreground/50 hover:text-foreground"
+        className="text-muted-foreground hover:text-foreground"
         data-testid="message-upvote"
         disabled={vote?.isUpvoted}
         onClick={handleUpvote}
@@ -203,7 +203,7 @@ export function PureMessageActions({
       </Action>
 
       <Action
-        className="text-muted-foreground/50 hover:text-foreground"
+        className="text-muted-foreground hover:text-foreground"
         data-testid="message-downvote"
         disabled={vote && !vote.isUpvoted}
         onClick={handleDownvote}
