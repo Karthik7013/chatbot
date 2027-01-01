@@ -1,6 +1,12 @@
 "use client";
 
-import { ChevronUp, SettingsIcon } from "lucide-react";
+import {
+  ChevronUp,
+  LogOutIcon,
+  MoonIcon,
+  SettingsIcon,
+  SunIcon,
+} from "lucide-react";
 import Link from "next/link";
 import type { User } from "next-auth";
 import { signOut, useSession } from "next-auth/react";
@@ -97,6 +103,11 @@ export function SidebarUserNav({ user }: { user: User }) {
               data-testid="user-nav-item-theme"
               onSelect={handleThemeSelect}
             >
+              {resolvedTheme === "light" ? (
+                <MoonIcon className="mr-2 size-4" />
+              ) : (
+                <SunIcon className="mr-2 size-4" />
+              )}
               {`Toggle ${resolvedTheme === "light" ? "dark" : "light"} mode`}
             </DropdownMenuItem>
             <DropdownMenuItem asChild data-testid="user-nav-item-settings">
@@ -112,6 +123,7 @@ export function SidebarUserNav({ user }: { user: User }) {
                 onClick={handleAuthClick}
                 type="button"
               >
+                <LogOutIcon className="mr-2 size-4" />
                 Sign out
               </button>
             </DropdownMenuItem>
