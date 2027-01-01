@@ -26,6 +26,10 @@ export async function GET(request: NextRequest) {
     return new ChatbotError("unauthorized:chat").toResponse();
   }
 
+  if (session.user.type === "guest") {
+    return Response.json({ chats: [], hasMore: false });
+  }
+
   const chats = await getChatsByUserId({
     endingBefore,
     id: session.user.id,

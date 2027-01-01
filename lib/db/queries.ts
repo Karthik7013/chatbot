@@ -96,6 +96,102 @@ export async function saveChat({
   }
 }
 
+export async function claimGuestChat({
+  id,
+  userId,
+  messages,
+}: {
+  id: string;
+  userId: string;
+  messages: Array<{
+    id: string;
+    parts: Record<string, unknown>[];
+    role: "user" | "assistant";
+  }>;
+}) {
+  const firstUserMessage = messages.find(
+    (currentMessage) => currentMessage.role === "user"
+  );
+  const title =
+    firstUserMessage?.parts
+      .map((part) => part.text)
+      .find((text): text is string => typeof text === "string")
+      ?.replace(/\s+/g, " ")
+      .slice(0, 80) || "New chat";
+
+  try {
+    return await db.transaction(async (tx) => {
+      const [createdChat] = await tx
+        .insert(chat)
+        .values({
+          createdAt: new Date(),
+          id,
+          title,
+          userId,
+          visibility: "private",
+        })
+        .onConflictDoNothing()
+        .returning({ id: chat.id });
+
+      if (!createdChat) {
+        const [existingChat] = await tx
+          .select({ userId: chat.userId })
+          .from(chat)
+          .where(eq(chat.id, id));
+
+        if (existingChat?.userId !== userId) {
+          throw new ChatbotError("forbidden:chat");
+        }
+
+        return { id };
+      }
+
+      if (messages.length > 0) {
+        await tx.insert(message).values(
+          messages.map((currentMessage) => ({
+            attachments: [],
+            chatId: id,
+            createdAt: new Date(),
+            id: currentMessage.id,
+            parts: currentMessage.parts,
+            role: currentMessage.role,
+          }))
+        );
+      }
+
+      return { id };
+    });
+  } catch (error) {
+    if (error instanceof ChatbotError) {
+      throw error;
+    }
+
+    throw new ChatbotError("bad_request:database", { cause: error });
+  }
+}
+
+export async function transferGuestChatToUser({
+  chatId,
+  guestUserId,
+  userId,
+}: {
+  chatId: string;
+  guestUserId: string;
+  userId: string;
+}) {
+  try {
+    const [transferredChat] = await db
+      .update(chat)
+      .set({ userId })
+      .where(and(eq(chat.id, chatId), eq(chat.userId, guestUserId)))
+      .returning({ id: chat.id });
+
+    return Boolean(transferredChat);
+  } catch (error) {
+    throw new ChatbotError("bad_request:database", { cause: error });
+  }
+}
+
 export async function deleteChatById({ id }: { id: string }) {
   try {
     await db.delete(vote).where(eq(vote.chatId, id));

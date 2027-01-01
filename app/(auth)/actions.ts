@@ -2,7 +2,8 @@
 
 import { z } from "zod";
 
-import { createUser, getUser } from "@/lib/db/queries";
+import { auth } from "@/app/(auth)/auth";
+import { createUser, getUser, transferGuestChatToUser } from "@/lib/db/queries";
 
 import { signIn } from "./auth";
 
@@ -15,6 +16,25 @@ export type LoginActionState = {
   status: "idle" | "in_progress" | "success" | "failed" | "invalid_data";
 };
 
+async function transferExistingGuestChat({
+  formData,
+  guestUserId,
+  userId,
+}: {
+  formData: FormData;
+  guestUserId: string | null;
+  userId: string;
+}) {
+  const chatId = z.uuid().safeParse(formData.get("guestChatId"));
+  if (guestUserId && chatId.success) {
+    await transferGuestChatToUser({
+      chatId: chatId.data,
+      guestUserId,
+      userId,
+    });
+  }
+}
+
 export const login = async (
   _: LoginActionState,
   formData: FormData
@@ -25,10 +45,23 @@ export const login = async (
       password: formData.get("password"),
     });
 
+    const previousSession = await auth();
     await signIn("credentials", {
       email: validatedData.email,
       password: validatedData.password,
       redirect: false,
+    });
+
+    const [user] = await getUser(validatedData.email);
+    if (!user) {
+      return { status: "failed" };
+    }
+
+    await transferExistingGuestChat({
+      formData,
+      guestUserId:
+        previousSession?.user.type === "guest" ? previousSession.user.id : null,
+      userId: user.id,
     });
 
     return { status: "success" };
@@ -66,11 +99,24 @@ export const register = async (
     if (user) {
       return { status: "user_exists" } as RegisterActionState;
     }
+    const previousSession = await auth();
     await createUser(validatedData.email, validatedData.password);
     await signIn("credentials", {
       email: validatedData.email,
       password: validatedData.password,
       redirect: false,
+    });
+
+    const [createdUser] = await getUser(validatedData.email);
+    if (!createdUser) {
+      return { status: "failed" };
+    }
+
+    await transferExistingGuestChat({
+      formData,
+      guestUserId:
+        previousSession?.user.type === "guest" ? previousSession.user.id : null,
+      userId: createdUser.id,
     });
 
     return { status: "success" };
