@@ -175,7 +175,7 @@ const PurePreviewMessage = ({
       return (
         <MessageContent
           className={cn("text-[15px] leading-[1.7]", {
-            "w-fit max-w-[min(85%,56ch)] overflow-hidden break-words":
+            "w-fit max-w-[min(85%,56ch)] overflow-hidden break-words rounded-3xl bg-secondary px-5 py-3":
               message.role === "user",
           })}
           data-testid="message-content"
