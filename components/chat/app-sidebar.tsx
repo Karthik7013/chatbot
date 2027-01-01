@@ -120,7 +120,7 @@ export function AppSidebar({ user }: { user: User | undefined }) {
                     <span className="font-medium">New chat</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-                {user ? (
+                {user && user.type !== "guest" ? (
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       className="h-9 rounded-lg text-sidebar-foreground/50 transition-colors duration-150 hover:bg-destructive/10 hover:text-destructive"

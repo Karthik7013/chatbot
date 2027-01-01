@@ -118,6 +118,7 @@ export async function POST(request: Request) {
     await checkIpRateLimit(ipAddress(request));
 
     const userType: UserType = session.user.type;
+    const isGuest = userType === "guest";
 
     const messageCount = await getMessageCountByUserId({
       differenceInHours: 1,
@@ -128,9 +129,16 @@ export async function POST(request: Request) {
       return new ChatbotError("rate_limit:chat").toResponse();
     }
 
+    if (isGuest && !messages) {
+      return new ChatbotError(
+        "bad_request:api",
+        "Temporary chats must include their conversation context."
+      ).toResponse();
+    }
+
     const isToolApprovalFlow = Boolean(messages);
 
-    const chat = await getChatById({ id });
+    const chat = isGuest ? null : await getChatById({ id });
     let messagesFromDb: DBMessage[] = [];
     let titlePromise: Promise<string> | null = null;
 
@@ -139,7 +147,7 @@ export async function POST(request: Request) {
         return new ChatbotError("forbidden:chat").toResponse();
       }
       messagesFromDb = await getMessagesByChatId({ id });
-    } else if (message?.role === "user") {
+    } else if (!isGuest && message?.role === "user") {
       await saveChat({
         id,
         title: "New chat",
@@ -152,34 +160,41 @@ export async function POST(request: Request) {
     let uiMessages: ChatMessage[];
 
     if (isToolApprovalFlow && messages) {
-      const dbMessages = convertToUIMessages(messagesFromDb);
-      const approvalStates = new Map(
-        messages.flatMap(
-          (m) =>
-            m.parts
-              ?.filter(
-                (p: Record<string, unknown>) =>
-                  p.state === "approval-responded" ||
-                  p.state === "output-denied"
-              )
-              .map((p: Record<string, unknown>) => [
-                String(p.toolCallId ?? ""),
-                p,
-              ]) ?? []
-        )
-      );
-      uiMessages = dbMessages.map((msg) => ({
-        ...msg,
-        parts: msg.parts.map((part) => {
-          if (
-            "toolCallId" in part &&
-            approvalStates.has(String(part.toolCallId))
-          ) {
-            return { ...part, ...approvalStates.get(String(part.toolCallId)) };
-          }
-          return part;
-        }),
-      })) as ChatMessage[];
+      if (isGuest) {
+        uiMessages = messages as ChatMessage[];
+      } else {
+        const dbMessages = convertToUIMessages(messagesFromDb);
+        const approvalStates = new Map(
+          messages.flatMap(
+            (m) =>
+              m.parts
+                ?.filter(
+                  (p: Record<string, unknown>) =>
+                    p.state === "approval-responded" ||
+                    p.state === "output-denied"
+                )
+                .map((p: Record<string, unknown>) => [
+                  String(p.toolCallId ?? ""),
+                  p,
+                ]) ?? []
+          )
+        );
+        uiMessages = dbMessages.map((msg) => ({
+          ...msg,
+          parts: msg.parts.map((part) => {
+            if (
+              "toolCallId" in part &&
+              approvalStates.has(String(part.toolCallId))
+            ) {
+              return {
+                ...part,
+                ...approvalStates.get(String(part.toolCallId)),
+              };
+            }
+            return part;
+          }),
+        })) as ChatMessage[];
+      }
     } else {
       uiMessages = [
         ...convertToUIMessages(messagesFromDb),
@@ -196,7 +211,7 @@ export async function POST(request: Request) {
       longitude,
     };
 
-    if (message?.role === "user") {
+    if (!isGuest && message?.role === "user") {
       await saveMessages({
         messages: [
           {
@@ -348,6 +363,10 @@ export async function POST(request: Request) {
       },
       generateId: generateUUID,
       onEnd: async ({ messages: finishedMessages }) => {
+        if (isGuest) {
+          return;
+        }
+
         if (isToolApprovalFlow) {
           await Promise.all(
             finishedMessages.map(async (finishedMsg) => {
@@ -407,7 +426,7 @@ export async function POST(request: Request) {
         }
         try {
           const streamContext = getStreamContext();
-          if (streamContext) {
+          if (streamContext && !isGuest) {
             const streamId = generateId();
             await createStreamId({ chatId: id, streamId });
             await streamContext.createNewResumableStream(

@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 import { useActionState, useEffect, useState } from "react";
 
 import { AuthForm } from "@/components/chat/auth-form";
+import { completeAuthentication } from "@/components/chat/complete-authentication";
+import { readGuestChatDraft } from "@/components/chat/guest-chat-transfer";
 import { SubmitButton } from "@/components/chat/submit-button";
 import { toast } from "@/components/chat/toast";
 import { type LoginActionState, login } from "../actions";
@@ -33,13 +35,18 @@ export default function Page() {
       });
     } else if (state.status === "success") {
       setIsSuccessful(true);
-      updateSession();
-      router.refresh();
+      completeAuthentication({ router, updateSession }).catch(
+        (error: unknown) => console.error("Unable to complete login:", error)
+      );
     }
   }, [state.status]);
 
   const handleSubmit = (formData: FormData) => {
     setEmail(formData.get("email") as string);
+    const guestChatDraft = readGuestChatDraft();
+    if (guestChatDraft) {
+      formData.set("guestChatId", guestChatDraft.id);
+    }
     formAction(formData);
   };
 

@@ -42,7 +42,7 @@ async function SidebarShell({ children }: { children: React.ReactNode }) {
           }}
         />
         <Suspense fallback={<div className="flex h-dvh" />}>
-          <ActiveChatProvider>
+          <ActiveChatProvider userType={session?.user.type}>
             <ChatShell />
           </ActiveChatProvider>
         </Suspense>

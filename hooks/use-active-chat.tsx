@@ -18,6 +18,7 @@ import {
 import useSWR, { useSWRConfig } from "swr";
 import { unstable_serialize } from "swr/infinite";
 import { useDataStream } from "@/components/chat/data-stream-provider";
+import { transferGuestChatDraft } from "@/components/chat/guest-chat-transfer";
 import { getChatHistoryPaginationKey } from "@/components/chat/sidebar-history";
 import { toast } from "@/components/chat/toast";
 import type { VisibilityType } from "@/components/chat/visibility-selector";
@@ -25,6 +26,11 @@ import { useAutoResume } from "@/hooks/use-auto-resume";
 import { DEFAULT_CHAT_MODEL } from "@/lib/ai/models";
 import type { Vote } from "@/lib/db/schema";
 import { ChatbotError } from "@/lib/errors";
+import {
+  GUEST_CHAT_STORAGE_KEY,
+  type GuestChatDraft,
+  guestChatDraftSchema,
+} from "@/lib/guest-chat";
 import type { ChatMessage } from "@/lib/types";
 import { fetcher, fetchWithErrorHandlers, generateUUID } from "@/lib/utils";
 
@@ -54,7 +60,19 @@ function extractChatId(pathname: string): string | null {
   return match ? match[1] : null;
 }
 
-export function ActiveChatProvider({ children }: { children: ReactNode }) {
+function isConversationMessage(
+  message: ChatMessage
+): message is ChatMessage & { role: "user" | "assistant" } {
+  return message.role === "user" || message.role === "assistant";
+}
+
+export function ActiveChatProvider({
+  children,
+  userType,
+}: {
+  children: ReactNode;
+  userType: "guest" | "regular" | undefined;
+}) {
   const pathname = usePathname();
   const { setDataStream, setWaitingStatus } = useDataStream();
   const { mutate } = useSWRConfig();
@@ -78,6 +96,32 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
   }, [currentModelId]);
 
   const [input, setInput] = useState("");
+  const [guestDraft, setGuestDraft] = useState<GuestChatDraft | null>(null);
+  const [guestDraftLoaded, setGuestDraftLoaded] = useState(false);
+  const transferAttemptedForChat = useRef<string | null>(null);
+  const restoringGuestChat = useRef<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const serializedDraft = window.sessionStorage.getItem(
+        GUEST_CHAT_STORAGE_KEY
+      );
+      if (serializedDraft) {
+        const parsedDraft = guestChatDraftSchema.safeParse(
+          JSON.parse(serializedDraft)
+        );
+        if (parsedDraft.success) {
+          setGuestDraft(parsedDraft.data);
+        } else {
+          console.error("Temporary chat data is invalid:", parsedDraft.error);
+        }
+      }
+    } catch (error) {
+      console.error("Unable to read temporary chat data:", error);
+    }
+
+    setGuestDraftLoaded(true);
+  }, []);
 
   const { data: chatData, isLoading } = useSWR(
     isNewChat
@@ -158,9 +202,16 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
         return {
           body: {
             id: request.id,
-            ...(isToolApprovalContinuation
-              ? { messages: request.messages }
-              : { message: lastMessage }),
+            ...(userType === "guest"
+              ? {
+                  messages: request.messages.filter(
+                    (message) =>
+                      message.role === "user" || message.role === "assistant"
+                  ),
+                }
+              : isToolApprovalContinuation
+                ? { messages: request.messages }
+                : { message: lastMessage }),
             selectedChatModel: currentModelIdRef.current,
             selectedVisibilityType: visibility,
             ...request.body,
@@ -169,6 +220,97 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
       },
     }),
   });
+
+  useEffect(() => {
+    if (!guestDraftLoaded || isNewChat || !guestDraft) {
+      return;
+    }
+
+    if (guestDraft.id === chatId && messages.length === 0) {
+      restoringGuestChat.current = chatId;
+      setMessages(guestDraft.messages as ChatMessage[]);
+    }
+  }, [
+    chatId,
+    guestDraft,
+    guestDraftLoaded,
+    isNewChat,
+    messages.length,
+    setMessages,
+  ]);
+
+  useEffect(() => {
+    if (!guestDraftLoaded || userType !== "guest") {
+      return;
+    }
+
+    if (isNewChat) {
+      window.sessionStorage.removeItem(GUEST_CHAT_STORAGE_KEY);
+      setGuestDraft(null);
+      return;
+    }
+
+    if (messages.length === 0) {
+      if (restoringGuestChat.current === chatId) {
+        return;
+      }
+
+      if (guestDraft?.id === chatId) {
+        window.sessionStorage.removeItem(GUEST_CHAT_STORAGE_KEY);
+        setGuestDraft(null);
+      }
+      return;
+    }
+
+    restoringGuestChat.current = null;
+    const nextDraft = {
+      id: chatId,
+      messages: messages.filter(isConversationMessage),
+    };
+    try {
+      window.sessionStorage.setItem(
+        GUEST_CHAT_STORAGE_KEY,
+        JSON.stringify(nextDraft)
+      );
+      if (guestDraft?.id !== chatId) {
+        setGuestDraft(nextDraft);
+      }
+    } catch (error) {
+      console.error("Unable to save temporary chat data:", error);
+      toast({
+        description: "This temporary chat could not be saved in this tab.",
+        type: "error",
+      });
+    }
+  }, [chatId, guestDraft, guestDraftLoaded, isNewChat, messages, userType]);
+
+  useEffect(() => {
+    if (
+      userType !== "regular" ||
+      guestDraft?.id !== chatId ||
+      transferAttemptedForChat.current === chatId
+    ) {
+      return;
+    }
+
+    transferAttemptedForChat.current = chatId;
+    transferGuestChatDraft(guestDraft)
+      .then(() => {
+        setGuestDraft(null);
+        mutate(
+          `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/messages?chatId=${chatId}`
+        );
+        mutate(unstable_serialize(getChatHistoryPaginationKey));
+      })
+      .catch((error: unknown) => {
+        console.error("Unable to transfer temporary chat:", error);
+        toast({
+          description:
+            "Your chat is still temporary. Refresh to retry saving it to your account.",
+          type: "error",
+        });
+      });
+  }, [chatId, guestDraft, mutate, userType]);
 
   useEffect(() => {
     if (status === "submitted" || status === "ready" || status === "error") {
@@ -239,7 +381,15 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
     setMessages,
   });
 
-  const isReadonly = isNewChat ? false : (chatData?.isReadonly ?? false);
+  const isGuestTransferPending =
+    userType === "regular" &&
+    !isNewChat &&
+    (!guestDraftLoaded || guestDraft?.id === chatId);
+  const isReadonly = isGuestTransferPending
+    ? true
+    : isNewChat
+      ? false
+      : (chatData?.isReadonly ?? false);
 
   const { data: votes } = useSWR<Vote[]>(
     !isReadonly && messages.length >= 2
@@ -255,7 +405,7 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
       chatId,
       currentModelId,
       input,
-      isLoading: !isNewChat && isLoading,
+      isLoading: (!isNewChat && isLoading) || isGuestTransferPending,
       isReadonly,
       messages,
       regenerate,
@@ -282,6 +432,7 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
       isReadonly,
       isNewChat,
       isLoading,
+      isGuestTransferPending,
       votes,
       currentModelId,
     ]
