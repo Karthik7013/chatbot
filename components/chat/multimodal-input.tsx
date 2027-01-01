@@ -172,7 +172,7 @@ function PureMultimodalInput({
           setMessages(() => []);
           break;
         case "rename":
-          toast("Rename is available from the sidebar chat menu.");
+          window.dispatchEvent(new CustomEvent("rename-current-chat"));
           break;
         case "model": {
           const modelBtn = document.querySelector<HTMLButtonElement>(

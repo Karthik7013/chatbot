@@ -4,7 +4,7 @@ import { isToday, isYesterday, subMonths, subWeeks } from "date-fns";
 import { motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "next-auth";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import useSWRInfinite from "swr/infinite";
 import {
@@ -17,6 +17,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -118,6 +128,9 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
   const router = useRouter();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [renameId, setRenameId] = useState<string | null>(null);
+  const [renameTitle, setRenameTitle] = useState("");
+  const [showRenameDialog, setShowRenameDialog] = useState(false);
 
   const hasReachedEnd = paginatedChatHistories
     ? paginatedChatHistories.some((page) => page.hasMore === false)
@@ -158,6 +171,75 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
     setDeleteId(chatId);
     setShowDeleteDialog(true);
   }, []);
+
+  const handleShowRenameDialog = useCallback(
+    (chatId: string, title: string) => {
+      setRenameId(chatId);
+      setRenameTitle(title);
+      setShowRenameDialog(true);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const handleRenameCurrentChat = () => {
+      if (!id) {
+        return;
+      }
+
+      const chat = paginatedChatHistories
+        ?.flatMap((page) => page.chats)
+        .find((item) => item.id === id);
+
+      if (chat) {
+        handleShowRenameDialog(chat.id, chat.title);
+      }
+    };
+
+    window.addEventListener("rename-current-chat", handleRenameCurrentChat);
+    return () =>
+      window.removeEventListener("rename-current-chat", handleRenameCurrentChat);
+  }, [handleShowRenameDialog, id, paginatedChatHistories]);
+
+  const handleRename = useCallback(async () => {
+    const title = renameTitle.trim();
+
+    if (!renameId || !title) {
+      return;
+    }
+
+    setShowRenameDialog(false);
+
+    mutate((chatHistories) => {
+      if (!chatHistories) {
+        return chatHistories;
+      }
+
+      return chatHistories.map((chatHistory) => ({
+        ...chatHistory,
+        chats: chatHistory.chats.map((chat) =>
+          chat.id === renameId ? { ...chat, title } : chat
+        ),
+      }));
+    });
+
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/chat?id=${renameId}`,
+      {
+        body: JSON.stringify({ title }),
+        headers: { "Content-Type": "application/json" },
+        method: "PATCH",
+      }
+    );
+
+    if (!response.ok) {
+      await mutate();
+      toast.error("Could not rename chat");
+      return;
+    }
+
+    toast.success("Chat renamed");
+  }, [mutate, renameId, renameTitle]);
 
   const handleViewportEnter = useCallback(() => {
     if (!isValidating && !hasReachedEnd) {
@@ -242,6 +324,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
                               isActive={chat.id === id}
                               key={chat.id}
                               onDelete={handleShowDeleteDialog}
+                              onRename={handleShowRenameDialog}
                               setOpenMobile={setOpenMobile}
                             />
                           ))}
@@ -259,6 +342,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
                               isActive={chat.id === id}
                               key={chat.id}
                               onDelete={handleShowDeleteDialog}
+                              onRename={handleShowRenameDialog}
                               setOpenMobile={setOpenMobile}
                             />
                           ))}
@@ -276,6 +360,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
                               isActive={chat.id === id}
                               key={chat.id}
                               onDelete={handleShowDeleteDialog}
+                              onRename={handleShowRenameDialog}
                               setOpenMobile={setOpenMobile}
                             />
                           ))}
@@ -293,6 +378,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
                               isActive={chat.id === id}
                               key={chat.id}
                               onDelete={handleShowDeleteDialog}
+                              onRename={handleShowRenameDialog}
                               setOpenMobile={setOpenMobile}
                             />
                           ))}
@@ -310,6 +396,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
                               isActive={chat.id === id}
                               key={chat.id}
                               onDelete={handleShowDeleteDialog}
+                              onRename={handleShowRenameDialog}
                               setOpenMobile={setOpenMobile}
                             />
                           ))}
@@ -333,6 +420,47 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
           )}
         </SidebarGroupContent>
       </SidebarGroup>
+
+      <Dialog onOpenChange={setShowRenameDialog} open={showRenameDialog}>
+        <DialogContent>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleRename();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>Rename chat</DialogTitle>
+              <DialogDescription>
+                Enter a new name for this conversation.
+              </DialogDescription>
+            </DialogHeader>
+            <Input
+              aria-label="Chat name"
+              autoFocus
+              className="mt-5"
+              maxLength={80}
+              onChange={(event) => setRenameTitle(event.target.value)}
+              value={renameTitle}
+            />
+            <DialogFooter className="mt-5">
+              <Button
+                onClick={() => setShowRenameDialog(false)}
+                type="button"
+                variant="outline"
+              >
+                Cancel
+              </Button>
+              <Button
+                disabled={!renameTitle.trim()}
+                type="submit"
+              >
+                Save
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog onOpenChange={setShowDeleteDialog} open={showDeleteDialog}>
         <AlertDialogContent>
