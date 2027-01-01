@@ -46,6 +46,7 @@ export function AppSidebar({ user }: { user: User | undefined }) {
   const { setOpenMobile, toggleSidebar } = useSidebar();
   const { mutate } = useSWRConfig();
   const [showDeleteAllDialog, setShowDeleteAllDialog] = useState(false);
+  const isGuest = !user || user.type === "guest";
 
   const handleToggleSidebar = useCallback(() => {
     toggleSidebar();
@@ -58,6 +59,11 @@ export function AppSidebar({ user }: { user: User | undefined }) {
   const handleNewChat = useCallback(() => {
     setOpenMobile(false);
     router.push("/");
+  }, [router, setOpenMobile]);
+
+  const handleGuestLogin = useCallback(() => {
+    setOpenMobile(false);
+    router.push("/login");
   }, [router, setOpenMobile]);
 
   const handleShowDeleteAllDialog = useCallback(() => {
@@ -138,7 +144,29 @@ export function AppSidebar({ user }: { user: User | undefined }) {
           <SidebarHistory user={user} />
         </SidebarContent>
         <SidebarFooter className="border-t border-sidebar-border px-3 pb-3 pt-2">
-          {user ? <SidebarUserNav user={user} /> : null}
+          {user?.type === "regular" ? (
+            <SidebarUserNav user={user} />
+          ) : (
+            isGuest && (
+              <div className="rounded-xl border border-sidebar-border/70 bg-sidebar-accent/35 p-3 group-data-[collapsible=icon]:hidden">
+                <div className="text-[13px] font-medium text-sidebar-foreground">
+                  Save your chats
+                </div>
+                <p className="mt-1 text-[12px] leading-4 text-sidebar-foreground/60">
+                  Sign in to keep and revisit your conversations.
+                </p>
+                <Button
+                  className="mt-3 h-8 w-full rounded-lg text-[13px]"
+                  onClick={handleGuestLogin}
+                  size="sm"
+                  type="button"
+                  variant="default"
+                >
+                  Log in
+                </Button>
+              </div>
+            )
+          )}
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
