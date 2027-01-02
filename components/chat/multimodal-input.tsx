@@ -3,12 +3,7 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 import equal from "fast-deep-equal";
-import {
-  ArrowUpIcon,
-  BrainIcon,
-  EyeIcon,
-  LockIcon,
-} from "lucide-react";
+import { ArrowUpIcon, BrainIcon, EyeIcon, LockIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
@@ -36,6 +31,7 @@ import {
   ModelSelectorName,
   ModelSelectorTrigger,
 } from "@/components/ai-elements/model-selector";
+import { useChatActions } from "@/hooks/use-chat-actions";
 import {
   type ChatModel,
   chatModels,
@@ -107,6 +103,7 @@ function PureMultimodalInput({
   isLoading?: boolean;
 }) {
   const router = useRouter();
+  const { requestRenameChat } = useChatActions();
   const { setTheme, resolvedTheme } = useTheme();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { width } = useWindowSize();
@@ -172,7 +169,7 @@ function PureMultimodalInput({
           setMessages(() => []);
           break;
         case "rename":
-          window.dispatchEvent(new CustomEvent("rename-current-chat"));
+          requestRenameChat(chatId);
           break;
         case "model": {
           const modelBtn = document.querySelector<HTMLButtonElement>(
@@ -203,7 +200,15 @@ function PureMultimodalInput({
           break;
       }
     },
-    [chatId, resolvedTheme, router, setInput, setMessages, setTheme]
+    [
+      chatId,
+      requestRenameChat,
+      resolvedTheme,
+      router,
+      setInput,
+      setMessages,
+      setTheme,
+    ]
   );
 
   const submitForm = useCallback(() => {
