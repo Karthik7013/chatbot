@@ -40,6 +40,7 @@ import {
   SidebarMenu,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { Spinner } from "@/components/ui/spinner";
 import { useChatActions } from "@/hooks/use-chat-actions";
 import type { Chat } from "@/lib/db/schema";
 import { fetcher } from "@/lib/utils";
@@ -139,6 +140,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameTitle, setRenameTitle] = useState("");
   const [showRenameDialog, setShowRenameDialog] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
 
   const hasReachedEnd = paginatedChatHistories
     ? paginatedChatHistories.some((page) => page.hasMore === false)
@@ -210,9 +212,11 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
   const handleRename = useCallback(async () => {
     const title = renameTitle.trim();
 
-    if (!renameId || !title) {
+    if (!renameId || !title || isRenaming) {
       return;
     }
+
+    setIsRenaming(true);
 
     try {
       const response = await fetch(
@@ -243,8 +247,10 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
       toast.success("Chat renamed");
     } catch {
       toast.error("Could not rename chat");
+    } finally {
+      setIsRenaming(false);
     }
-  }, [mutate, renameId, renameTitle]);
+  }, [isRenaming, mutate, renameId, renameTitle]);
 
   const handleRenameSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -262,8 +268,23 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
   );
 
   const handleCancelRename = useCallback(() => {
+    if (isRenaming) {
+      return;
+    }
+
     setShowRenameDialog(false);
-  }, []);
+  }, [isRenaming]);
+
+  const handleRenameDialogOpenChange = useCallback(
+    (open: boolean) => {
+      if (isRenaming) {
+        return;
+      }
+
+      setShowRenameDialog(open);
+    },
+    [isRenaming]
+  );
 
   const handleViewportEnter = useCallback(() => {
     if (!isValidating && !hasReachedEnd) {
@@ -445,8 +466,11 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
         </SidebarGroupContent>
       </SidebarGroup>
 
-      <Dialog onOpenChange={setShowRenameDialog} open={showRenameDialog}>
-        <DialogContent>
+      <Dialog
+        onOpenChange={handleRenameDialogOpenChange}
+        open={showRenameDialog}
+      >
+        <DialogContent aria-busy={isRenaming}>
           <form onSubmit={handleRenameSubmit}>
             <DialogHeader>
               <DialogTitle>Rename chat</DialogTitle>
@@ -458,20 +482,32 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
               aria-label="Chat name"
               autoFocus
               className="mt-5"
+              disabled={isRenaming}
               maxLength={80}
               onChange={handleRenameTitleChange}
               value={renameTitle}
             />
             <DialogFooter className="mt-5">
               <Button
+                disabled={isRenaming}
                 onClick={handleCancelRename}
                 type="button"
                 variant="outline"
               >
                 Cancel
               </Button>
-              <Button disabled={!renameTitle.trim()} type="submit">
-                Save
+              <Button
+                disabled={!renameTitle.trim() || isRenaming}
+                type="submit"
+              >
+                {isRenaming ? (
+                  <>
+                    <Spinner className="size-3.5" />
+                    Saving...
+                  </>
+                ) : (
+                  "Save"
+                )}
               </Button>
             </DialogFooter>
           </form>
