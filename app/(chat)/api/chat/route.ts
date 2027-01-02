@@ -474,3 +474,46 @@ export async function DELETE(request: Request) {
 
   return Response.json(deletedChat, { status: 200 });
 }
+
+export async function PATCH(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id");
+
+  if (!id) {
+    return new ChatbotError("bad_request:api").toResponse();
+  }
+
+  const session = await auth();
+
+  if (!session?.user) {
+    return new ChatbotError("unauthorized:chat").toResponse();
+  }
+
+  const chat = await getChatById({ id });
+
+  if (chat?.userId !== session.user.id) {
+    return new ChatbotError("forbidden:chat").toResponse();
+  }
+
+  let body: { title?: unknown };
+
+  try {
+    body = await request.json();
+  } catch {
+    return new ChatbotError("bad_request:api").toResponse();
+  }
+
+  if (typeof body.title !== "string") {
+    return new ChatbotError("bad_request:api").toResponse();
+  }
+
+  const title = body.title.trim();
+
+  if (!title || title.length > 80) {
+    return new ChatbotError("bad_request:api").toResponse();
+  }
+
+  await updateChatTitleById({ chatId: id, title });
+
+  return Response.json({ id, title }, { status: 200 });
+}
