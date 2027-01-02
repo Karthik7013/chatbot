@@ -4,7 +4,13 @@ import { isToday, isYesterday, subMonths, subWeeks } from "date-fns";
 import { motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "next-auth";
-import { useCallback, useEffect, useState } from "react";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import useSWRInfinite from "swr/infinite";
 import {
@@ -34,6 +40,7 @@ import {
   SidebarMenu,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useChatActions } from "@/hooks/use-chat-actions";
 import type { Chat } from "@/lib/db/schema";
 import { fetcher } from "@/lib/utils";
 import { LoaderIcon } from "./icons";
@@ -124,6 +131,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
     fetcher,
     { fallbackData: [], revalidateOnFocus: false }
   );
+  const { clearRenameRequest, pendingRenameChatId } = useChatActions();
 
   const router = useRouter();
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -182,24 +190,22 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
   );
 
   useEffect(() => {
-    const handleRenameCurrentChat = () => {
-      if (!id) {
-        return;
-      }
+    if (!pendingRenameChatId) {
+      return;
+    }
 
-      const chat = paginatedChatHistories
-        ?.flatMap((page) => page.chats)
-        .find((item) => item.id === id);
+    const chat = paginatedChatHistories
+      ?.flatMap((page) => page.chats)
+      .find((item) => item.id === pendingRenameChatId);
 
-      if (chat) {
-        handleShowRenameDialog(chat.id, chat.title);
-      }
-    };
-
-    window.addEventListener("rename-current-chat", handleRenameCurrentChat);
-    return () =>
-      window.removeEventListener("rename-current-chat", handleRenameCurrentChat);
-  }, [handleShowRenameDialog, id, paginatedChatHistories]);
+    handleShowRenameDialog(pendingRenameChatId, chat?.title ?? "");
+    clearRenameRequest();
+  }, [
+    clearRenameRequest,
+    handleShowRenameDialog,
+    paginatedChatHistories,
+    pendingRenameChatId,
+  ]);
 
   const handleRename = useCallback(async () => {
     const title = renameTitle.trim();
@@ -208,38 +214,56 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
       return;
     }
 
-    setShowRenameDialog(false);
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/chat?id=${renameId}`,
+        {
+          body: JSON.stringify({ title }),
+          headers: { "Content-Type": "application/json" },
+          method: "PATCH",
+        }
+      );
 
-    mutate((chatHistories) => {
-      if (!chatHistories) {
-        return chatHistories;
+      if (!response.ok) {
+        toast.error("Could not rename chat");
+        return;
       }
 
-      return chatHistories.map((chatHistory) => ({
-        ...chatHistory,
-        chats: chatHistory.chats.map((chat) =>
-          chat.id === renameId ? { ...chat, title } : chat
-        ),
-      }));
-    });
-
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/chat?id=${renameId}`,
-      {
-        body: JSON.stringify({ title }),
-        headers: { "Content-Type": "application/json" },
-        method: "PATCH",
-      }
-    );
-
-    if (!response.ok) {
-      await mutate();
+      await mutate(
+        (chatHistories) =>
+          chatHistories?.map((chatHistory) => ({
+            ...chatHistory,
+            chats: chatHistory.chats.map((chat) =>
+              chat.id === renameId ? { ...chat, title } : chat
+            ),
+          })),
+        { revalidate: false }
+      );
+      setShowRenameDialog(false);
+      toast.success("Chat renamed");
+    } catch {
       toast.error("Could not rename chat");
-      return;
     }
-
-    toast.success("Chat renamed");
   }, [mutate, renameId, renameTitle]);
+
+  const handleRenameSubmit = useCallback(
+    async (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      await handleRename();
+    },
+    [handleRename]
+  );
+
+  const handleRenameTitleChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      setRenameTitle(event.target.value);
+    },
+    []
+  );
+
+  const handleCancelRename = useCallback(() => {
+    setShowRenameDialog(false);
+  }, []);
 
   const handleViewportEnter = useCallback(() => {
     if (!isValidating && !hasReachedEnd) {
@@ -423,12 +447,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
 
       <Dialog onOpenChange={setShowRenameDialog} open={showRenameDialog}>
         <DialogContent>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              handleRename();
-            }}
-          >
+          <form onSubmit={handleRenameSubmit}>
             <DialogHeader>
               <DialogTitle>Rename chat</DialogTitle>
               <DialogDescription>
@@ -440,21 +459,18 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
               autoFocus
               className="mt-5"
               maxLength={80}
-              onChange={(event) => setRenameTitle(event.target.value)}
+              onChange={handleRenameTitleChange}
               value={renameTitle}
             />
             <DialogFooter className="mt-5">
               <Button
-                onClick={() => setShowRenameDialog(false)}
+                onClick={handleCancelRename}
                 type="button"
                 variant="outline"
               >
                 Cancel
               </Button>
-              <Button
-                disabled={!renameTitle.trim()}
-                type="submit"
-              >
+              <Button disabled={!renameTitle.trim()} type="submit">
                 Save
               </Button>
             </DialogFooter>
